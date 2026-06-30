@@ -194,6 +194,59 @@ export class VanillaTableComponent implements AfterViewInit, OnChanges, OnDestro
 }
 ```
 
+### Svelte
+
+`VanillaTable.svelte` (Svelte 5 runes):
+
+```svelte
+<script>
+    import { onMount, onDestroy } from 'svelte';
+    import { createVanillaTable } from 'vanilla-tables';
+    import 'vanilla-tables/styles';
+
+    let { data = [], options = {} } = $props();
+
+    let root = $state();
+    let instance = null;
+
+    // Mount
+    onMount(() => {
+        if (root) instance = createVanillaTable(root, data, options);
+    });
+
+    // Update
+    $effect(() => {
+        void data;
+        if (instance) instance.setData(data);
+    });
+
+    // Destroy
+    onDestroy(() => {
+        instance?.destroy();
+        instance = null;
+    });
+</script>
+
+<div bind:this={root}></div>
+```
+
+Usage:
+
+```svelte
+<script>
+    import VanillaTable from './VanillaTable.svelte';
+
+    let data = $state([
+        { id: 1, name: 'Alice', score: 90 },
+        { id: 2, name: 'Bob', score: 85 }
+    ]);
+</script>
+
+<VanillaTable data={data} options={{ pageSize: 5, searchable: true }} />
+```
+
+A complete runnable Vite + Svelte 5 example lives in [`demo/svelte-wrapper/`](./demo/svelte-wrapper). See [`docs/wrappers-svelte.md`](./docs/wrappers-svelte.md) for SSR and reactivity notes.
+
 ### Troubleshooting Notes
 
 - **React Strict Mode**: In development, React 18+ intentionally mounts, unmounts, and remounts components once to detect side effects. The cleanup in each wrapper keeps this behavior safe.
@@ -242,12 +295,12 @@ Methodology and reproduction commands: `docs/benchmark-methodology.md`
 
 Measured via `npm run stress:strict` after updating the stress harness to exclude fixture generation from `render_ms`.
 
-| rows   | render (ms) | refresh-hit (ms) | search (ms) | sort (ms) | status                        |
-| ------ | ----------- | ---------------- | ----------- | --------- | ----------------------------- |
-| 25000  | 37          | 1                | 48          | 10        | OK                            |
-| 50000  | 47          | 1                | 60          | 21        | OK                            |
-| 100000 | 95          | 1                | 78          | 30        | OK                            |
-| 200000 | 240         | 1                | 115         | 34        | STOP (render > 100ms target)  |
+| rows   | render (ms) | refresh-hit (ms) | search (ms) | sort (ms) | status                       |
+| ------ | ----------- | ---------------- | ----------- | --------- | ---------------------------- |
+| 25000  | 37          | 1                | 48          | 10        | OK                           |
+| 50000  | 47          | 1                | 60          | 21        | OK                           |
+| 100000 | 95          | 1                | 78          | 30        | OK                           |
+| 200000 | 240         | 1                | 115         | 34        | STOP (render > 100ms target) |
 
 Current 100ms strict ceiling: `100000` rows on maintainer hardware.
 
